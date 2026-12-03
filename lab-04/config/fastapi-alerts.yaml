@@ -1,0 +1,10 @@
+groups:
+  - name: incident-investigation
+    interval: 10s
+    rules:
+      - alert: FastAPIErrorBurst
+        expr: sum(count_over_time({app="fastapi-app"} | json | level="ERROR" [1m])) > 5
+        labels:
+          severity: warning
+        annotations:
+          summary: More than five FastAPI error logs in one minute

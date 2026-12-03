@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: incident
+    type: file
+    options:
+      path: /etc/grafana/lab-dashboards

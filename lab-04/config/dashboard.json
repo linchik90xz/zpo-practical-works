@@ -1,0 +1,160 @@
+{
+  "title": "Incident Investigation Dashboard",
+  "uid": "zpo-incidents",
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "HTTP requests and errors / second",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab-prom"
+          },
+          "refId": "A",
+          "expr": "sum(rate(lab_http_requests_total[1m]))",
+          "legendFormat": "All requests"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab-prom"
+          },
+          "refId": "B",
+          "expr": "sum(rate(lab_http_requests_total{status=~\"5..\"}[1m]))",
+          "legendFormat": "HTTP 5xx"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Errors by pod / 5 min",
+      "type": "bargauge",
+      "datasource": {
+        "type": "loki",
+        "uid": "lab-loki"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lab-loki"
+          },
+          "refId": "A",
+          "expr": "sum by (pod) (count_over_time({app=\"fastapi-app\"} | json | level=\"ERROR\" [5m]))",
+          "queryType": "instant"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Recent error logs",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "lab-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lab-loki"
+          },
+          "refId": "A",
+          "expr": "{app=\"fastapi-app\"} | json | level=\"ERROR\"",
+          "queryType": "range"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Request latency p95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab-prom"
+          },
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(lab_http_request_duration_seconds_bucket[5m])))"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Process CPU and memory",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab-prom"
+          },
+          "refId": "A",
+          "expr": "rate(process_cpu_seconds_total{job=\"fastapi\"}[1m])",
+          "legendFormat": "CPU cores"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab-prom"
+          },
+          "refId": "B",
+          "expr": "process_resident_memory_bytes{job=\"fastapi\"} / 1024 / 1024",
+          "legendFormat": "RSS MiB"
+        }
+      ]
+    }
+  ]
+}

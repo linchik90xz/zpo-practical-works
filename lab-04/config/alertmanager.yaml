@@ -1,0 +1,14 @@
+global:
+  smtp_smarthost: mailpit:1025
+  smtp_from: alerts@example.test
+  smtp_require_tls: false
+route:
+  receiver: local-mailbox
+  group_by: [alertname]
+  group_wait: 2s
+  group_interval: 30s
+receivers:
+  - name: local-mailbox
+    email_configs:
+      - to: lab@example.test
+        send_resolved: true
