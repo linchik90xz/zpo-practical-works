@@ -1,0 +1,4 @@
+# Scan this inventory only. No runtime uses these packages.
+fastapi==0.104.1
+starlette==0.27.0
+python-multipart==0.0.6

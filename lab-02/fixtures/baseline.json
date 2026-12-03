@@ -1,0 +1,8 @@
+{
+  "description": "Static-only fixture. The expression is a fixed literal and is never executed.",
+  "files": {
+    "utils.py": "def demo_sum() -> int:\n    return eval(\"2 + 3\")\n",
+    "validation.py": "def validate_health(healthy: bool) -> None:\n    assert healthy\n",
+    "tls_example.py": "import requests\n\ndef simulated_request():\n    return requests.get(\"https://example.invalid/\", verify=False, timeout=2)\n"
+  }
+}

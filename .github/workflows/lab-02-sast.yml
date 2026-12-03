@@ -1,0 +1,39 @@
+name: Lab 02 SAST
+on:
+  push:
+    paths: ['lab-02/**', '.github/workflows/lab-02-sast.yml']
+  pull_request:
+    paths: ['lab-02/**', '.github/workflows/lab-02-sast.yml']
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lab-02
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install scanners
+        run: python -m pip install bandit==1.9.4 semgrep==1.188.0 pip-audit==2.10.1 safety==3.8.1
+      - name: Bandit
+        run: bandit --ini .bandit -r app --severity-level medium
+      - name: Semgrep
+        run: semgrep scan --metrics=off --config p/security-audit --error app
+      - name: Dependency audit
+        run: pip-audit -r requirements.txt --strict
+      - name: Safety
+        env:
+          SAFETY_API_KEY: ${{ secrets.SAFETY_API_KEY }}
+        run: |
+          if [ -n "$SAFETY_API_KEY" ]; then
+            scan_dir=$(mktemp -d)
+            cp requirements.txt "$scan_dir/"
+            cd "$scan_dir"
+            safety scan --output json
+          else
+            echo "Safety account not configured; pip-audit already ran."
+          fi

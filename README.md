@@ -15,3 +15,4 @@
 ## Лабораторные работы
 
 - [№ 1. Архитектура облачных, распределённых, микросервисных и гибридных ИС](lab-01/README.md)
+- [№ 2. SAST (Static Application Security Testing)](lab-02/README.md)

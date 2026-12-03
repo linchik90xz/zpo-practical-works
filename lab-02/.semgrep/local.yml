@@ -1,0 +1,6 @@
+rules:
+  - id: python-dynamic-eval
+    languages: [python]
+    message: Replace dynamic evaluation with typed operations.
+    severity: WARNING
+    pattern: eval(...)
