@@ -10,3 +10,4 @@
 - [№ 4. Apache Kafka, HAProxy и RabbitMQ](practice-04/README.md)
 - [№ 5. Автоматический QA (pytest, линтеры, форматеры)](practice-05/README.md)
 - [№ 6. VM, Docker, LXC-контейнеры](practice-06/README.md)
+- [№ 7. Kubernetes](practice-07/README.md)
