@@ -5,3 +5,4 @@
 ## Практические работы
 
 - [№ 1. Git. Организация проекта](practice-01/README.md)
+- [№ 2. Развёртывание GitLab и GitLab Runner на виртуальной машине](practice-02/README.md)
