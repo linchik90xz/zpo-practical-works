@@ -16,3 +16,4 @@
 
 - [№ 1. Архитектура облачных, распределённых, микросервисных и гибридных ИС](lab-01/README.md)
 - [№ 2. SAST (Static Application Security Testing)](lab-02/README.md)
+- [№ 3. Защита микросервисов (JWT-аутентификация и авторизация)](lab-03/README.md)
