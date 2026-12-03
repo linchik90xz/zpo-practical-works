@@ -1,0 +1,174 @@
+{
+  "info": {
+    "name": "Практическая № 4 — Kafka",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "producer_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "consumer_url",
+      "value": "http://127.0.0.1:8001"
+    }
+  ],
+  "item": [
+    {
+      "name": "Publish orders",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{producer_url}}/orders/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"order_id\": {{case_id}}, \"user_id\": 100, \"product\": \"Laptop\", \"quantity\": 1}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"case_id\", Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Broker acknowledged orders\", () => pm.expect(pm.response.json().topic).to.eql(\"orders\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Publish notifications",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{producer_url}}/notify/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"user_id\": 100, \"message\": \"Order ready {{case_id}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Broker acknowledged notifications\", () => pm.expect(pm.response.json().topic).to.eql(\"notifications\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Publish errors",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{producer_url}}/errors/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"source\": \"demo\", \"message\": \"Test error {{case_id}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Broker acknowledged errors\", () => pm.expect(pm.response.json().topic).to.eql(\"errors\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive orders",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{consumer_url}}/orders/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Consumer received the test event\", () => pm.expect(pm.response.json().orders.some(record => record.order_id === Number(pm.collectionVariables.get(\"case_id\")))).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive notifications",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{consumer_url}}/notifications/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Consumer received the test event\", () => pm.expect(pm.response.json().notifications.some(record => record.message.endsWith(String(pm.collectionVariables.get(\"case_id\"))))).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive errors",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{consumer_url}}/errors/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Consumer received the test event\", () => pm.expect(pm.response.json().errors.some(record => record.message.endsWith(String(pm.collectionVariables.get(\"case_id\"))))).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

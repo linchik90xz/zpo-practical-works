@@ -1,0 +1,95 @@
+name: zpo-kafka
+services:
+  kafka-volume-init:
+    image: apache/kafka:4.0.1
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-ec", "chown -R 1000:1000 /tmp/kraft-combined-logs"]
+    volumes:
+      - kafka-data:/tmp/kraft-combined-logs
+
+  kafka:
+    image: apache/kafka:4.0.1
+    depends_on:
+      kafka-volume-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:29092,PROXY://:9093,CONTROLLER://:29094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,PROXY://haproxy:29093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,PROXY:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29094
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+      KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
+    volumes:
+      - kafka-data:/tmp/kraft-combined-logs
+    healthcheck:
+      test: [CMD, /opt/kafka/bin/kafka-topics.sh, --bootstrap-server, kafka:29092, --list]
+      interval: 8s
+      timeout: 8s
+      retries: 15
+      start_period: 20s
+
+  kafka-init:
+    image: apache/kafka:4.0.1
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/opt/kafka-lab/topics.sh"]
+    volumes:
+      - ./topics.sh:/opt/kafka-lab/topics.sh:ro
+
+  haproxy:
+    image: haproxy:3.0-alpine
+    depends_on:
+      kafka:
+        condition: service_healthy
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+
+  kafka-ui:
+    image: ghcr.io/kafbat/kafka-ui:0c481c0
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local-kafka
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      DYNAMIC_CONFIG_ENABLED: "false"
+      JAVA_OPTS: "-Xms128m -Xmx384m"
+    ports:
+      - "127.0.0.1:18080:8080"
+
+  producer:
+    build: .
+    command: [uvicorn, producer:app, --host, 0.0.0.0, --port, "8000"]
+    environment:
+      KAFKA_BOOTSTRAP: haproxy:29093
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      haproxy:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  consumer:
+    build: .
+    command: [uvicorn, consumer:app, --host, 0.0.0.0, --port, "8001"]
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8001:8001"
+
+volumes:
+  kafka-data:
