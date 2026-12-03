@@ -11,3 +11,7 @@
 - [№ 5. Автоматический QA (pytest, линтеры, форматеры)](practice-05/README.md)
 - [№ 6. VM, Docker, LXC-контейнеры](practice-06/README.md)
 - [№ 7. Kubernetes](practice-07/README.md)
+
+## Лабораторные работы
+
+- [№ 1. Архитектура облачных, распределённых, микросервисных и гибридных ИС](lab-01/README.md)
